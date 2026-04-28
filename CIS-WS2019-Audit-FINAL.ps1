@@ -317,15 +317,6 @@ function Check-ServiceDisabled {
     Write-Result -ID $ID -Description $Desc -Status $status -Expected 'Disabled' -Actual $startup -LevelTag $LevelTag
 }
 
-# ── Firewall helper (netsh) ───────────────────────────────────────────────────
-function Get-FWProfile {
-    param([ValidateSet('domain','private','public')] [string]$Profile)
-    $data = @{}
-    (netsh advfirewall show ${Profile}profile 2>$null) | ForEach-Object {
-        if ($_ -match '^(.+?)\s{2,}(.+)$') { $data[$Matches[1].Trim()] = $Matches[2].Trim() }
-    }
-    return $data
-}
 
 ##############################################################################
 # BEGIN CHECKS
@@ -386,7 +377,11 @@ Check-Right-Exact -ID '2.2.1' -Desc "Access Credential Manager as trusted caller
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.2' -Desc "Access this computer from the network (DC) = Admins, Auth Users, ENTERPRISE DC" `
         -LevelTag 'L1' -Right 'SeNetworkLogonRight' -MustContain @('Administrators','Authenticated Users','ENTERPRISE DOMAIN CONTROLLERS')
+    Write-Result -ID '2.2.3' -Desc "Access this computer from the network (MS) = Admins, Auth Users" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.2' -Desc "Access this computer from the network (DC) = Admins, Auth Users, ENTERPRISE DC" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Contains -ID '2.2.3' -Desc "Access this computer from the network (MS) = Admins, Auth Users" `
         -LevelTag 'L1' -Right 'SeNetworkLogonRight' -MustContain @('Administrators','Authenticated Users')
 }
@@ -397,6 +392,9 @@ Check-Right-Exact -ID '2.2.4' -Desc "Act as part of the operating system = No On
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.5' -Desc "Add workstations to domain (DC) = Administrators" `
         -LevelTag 'L1' -Right 'SeMachineAccountPrivilege' -MustContain @('Administrators')
+} else {
+    Write-Result -ID '2.2.5' -Desc "Add workstations to domain (DC) = Administrators" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 
 Check-Right-Contains -ID '2.2.6' -Desc "Adjust memory quotas for a process = Admins, LOCAL/NETWORK SERVICE" `
@@ -405,7 +403,11 @@ Check-Right-Contains -ID '2.2.6' -Desc "Adjust memory quotas for a process = Adm
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.7' -Desc "Allow log on locally (DC) = Admins" `
         -LevelTag 'L1' -Right 'SeInteractiveLogonRight' -MustContain @('Administrators')
+    Write-Result -ID '2.2.8' -Desc "Allow log on locally (MS) = Admins, Backup Operators" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.7' -Desc "Allow log on locally (DC) = Admins" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Contains -ID '2.2.8' -Desc "Allow log on locally (MS) = Admins, Backup Operators" `
         -LevelTag 'L1' -Right 'SeInteractiveLogonRight' -MustContain @('Administrators')
 }
@@ -413,7 +415,11 @@ if ($Role -eq 'DC') {
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.9' -Desc "Allow log on through RDS (DC) = Admins" `
         -LevelTag 'L1' -Right 'SeRemoteInteractiveLogonRight' -MustContain @('Administrators')
+    Write-Result -ID '2.2.10' -Desc "Allow log on through RDS (MS) = Admins, Remote Desktop Users" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.9' -Desc "Allow log on through RDS (DC) = Admins" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Contains -ID '2.2.10' -Desc "Allow log on through RDS (MS) = Admins, Remote Desktop Users" `
         -LevelTag 'L1' -Right 'SeRemoteInteractiveLogonRight' -MustContain @('Administrators')
 }
@@ -442,7 +448,11 @@ Check-Right-Exact -ID '2.2.17' -Desc "Create permanent shared objects = No One" 
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.18' -Desc "Create symbolic links (DC) = Admins, NT VIRTUAL MACHINE\Virtual Machines" `
         -LevelTag 'L1' -Right 'SeCreateSymbolicLinkPrivilege' -MustContain @('Administrators')
+    Write-Result -ID '2.2.19' -Desc "Create symbolic links (MS) = Administrators" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.18' -Desc "Create symbolic links (DC) = Admins, NT VIRTUAL MACHINE\Virtual Machines" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Contains -ID '2.2.19' -Desc "Create symbolic links (MS) = Administrators" `
         -LevelTag 'L1' -Right 'SeCreateSymbolicLinkPrivilege' -MustContain @('Administrators')
 }
@@ -465,7 +475,11 @@ Check-Right-Contains -ID '2.2.25' -Desc "Deny log on locally includes Guests" `
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.26' -Desc "Deny log on through RDS (DC) includes Guests" `
         -LevelTag 'L1' -Right 'SeDenyRemoteInteractiveLogonRight' -MustContain @('Guests')
+    Write-Result -ID '2.2.27' -Desc "Deny log on through RDS (MS) includes Guests, Local account" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.26' -Desc "Deny log on through RDS (DC) includes Guests" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Contains -ID '2.2.27' -Desc "Deny log on through RDS (MS) includes Guests, Local account" `
         -LevelTag 'L1' -Right 'SeDenyRemoteInteractiveLogonRight' -MustContain @('Guests')
 }
@@ -473,7 +487,11 @@ if ($Role -eq 'DC') {
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.28' -Desc "Enable computer/user accounts trusted for delegation (DC) = Administrators" `
         -LevelTag 'L1' -Right 'SeEnableDelegationPrivilege' -MustContain @('Administrators')
+    Write-Result -ID '2.2.29' -Desc "Enable computer/user accounts trusted for delegation (MS) = No One" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.28' -Desc "Enable computer/user accounts trusted for delegation (DC) = Administrators" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Exact -ID '2.2.29' -Desc "Enable computer/user accounts trusted for delegation (MS) = No One" `
         -LevelTag 'L1' -Right 'SeEnableDelegationPrivilege' -Expected @()
 }
@@ -487,7 +505,11 @@ Check-Right-Contains -ID '2.2.31' -Desc "Generate security audits = LOCAL SERVIC
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.32' -Desc "Impersonate client after auth (DC) = Admins, LOCAL/NETWORK SERVICE, SERVICE" `
         -LevelTag 'L1' -Right 'SeImpersonatePrivilege' -MustContain @('Administrators')
+    Write-Result -ID '2.2.33' -Desc "Impersonate client after auth (MS) = Admins, LOCAL/NETWORK SERVICE, SERVICE" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.32' -Desc "Impersonate client after auth (DC) = Admins, LOCAL/NETWORK SERVICE, SERVICE" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Contains -ID '2.2.33' -Desc "Impersonate client after auth (MS) = Admins, LOCAL/NETWORK SERVICE, SERVICE" `
         -LevelTag 'L1' -Right 'SeImpersonatePrivilege' -MustContain @('Administrators')
 }
@@ -504,12 +526,19 @@ Check-Right-Exact -ID '2.2.36' -Desc "Lock pages in memory = No One" `
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.37' -Desc "Log on as a batch job (DC) = Administrators" `
         -LevelTag 'L2' -Right 'SeBatchLogonRight' -MustContain @('Administrators')
+} else {
+    Write-Result -ID '2.2.37' -Desc "Log on as a batch job (DC) = Administrators" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L2'
 }
 
 if ($Role -eq 'DC') {
     Check-Right-Contains -ID '2.2.38' -Desc "Manage auditing and security log (DC) = Administrators, Auditors" `
         -LevelTag 'L1' -Right 'SeSecurityPrivilege' -MustContain @('Administrators')
+    Write-Result -ID '2.2.39' -Desc "Manage auditing and security log (MS) = Administrators" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 } else {
+    Write-Result -ID '2.2.38' -Desc "Manage auditing and security log (DC) = Administrators, Auditors" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
     Check-Right-Contains -ID '2.2.39' -Desc "Manage auditing and security log (MS) = Administrators" `
         -LevelTag 'L1' -Right 'SeSecurityPrivilege' -MustContain @('Administrators')
 }
@@ -541,6 +570,9 @@ Check-Right-Contains -ID '2.2.47' -Desc "Shut down the system = Administrators" 
 if ($Role -eq 'DC') {
     Check-Right-Exact -ID '2.2.48' -Desc "Synchronize directory service data (DC) = No One" `
         -LevelTag 'L1' -Right 'SeSyncAgentPrivilege' -Expected @()
+} else {
+    Write-Result -ID '2.2.48' -Desc "Synchronize directory service data (DC) = No One" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 
 Check-Right-Contains -ID '2.2.49' -Desc "Take ownership of files = Administrators" `
@@ -586,6 +618,10 @@ if ($Role -eq 'DC') {
         -LevelTag 'L1' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters' -RegName 'LDAPServerIntegrity' -Operator 'eq' -Expected 2
     Check-Reg -ID '2.3.5.5' -Desc "DC: Refuse machine account password changes = Disabled" `
         -LevelTag 'L1' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Services\Netlogon\Parameters' -RegName 'RefusePasswordChange' -Operator 'eq' -Expected 0
+} else {
+    foreach ($id in @('2.3.5.1','2.3.5.2','2.3.5.3','2.3.5.4','2.3.5.5')) {
+        Write-Result -ID $id -Desc "DC-only security option" -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
+    }
 }
 
 Check-Reg -ID '2.3.6.1' -Desc "Domain member: Encrypt or sign secure channel (always) = Enabled" `
@@ -640,6 +676,9 @@ Check-Reg -ID '2.3.9.4' -Desc "MS network server: Disconnect on logon hours expi
 if ($Role -eq 'MS') {
     Check-Reg -ID '2.3.9.5' -Desc "MS network server: SPN target name validation >= 1 (MS)" `
         -LevelTag 'L1' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Services\LanManServer\Parameters' -RegName 'SMBServerNameHardeningLevel' -Operator 'ge' -Expected 1
+} else {
+    Write-Result -ID '2.3.9.5' -Desc "MS network server: SPN target name validation >= 1 (MS)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 
 Check-Secpol -ID '2.3.10.1' -Desc "Network access: Allow anonymous SID/Name translation = Disabled" `
@@ -649,6 +688,11 @@ if ($Role -eq 'MS') {
         -LevelTag 'L1' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' -RegName 'RestrictAnonymousSAM' -Operator 'eq' -Expected 1
     Check-Reg -ID '2.3.10.3' -Desc "Network access: No anon enum SAM accounts+shares = Enabled (MS)" `
         -LevelTag 'L1' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' -RegName 'RestrictAnonymous' -Operator 'eq' -Expected 1
+} else {
+    Write-Result -ID '2.3.10.2' -Desc "Network access: No anon enum SAM accounts = Enabled (MS)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
+    Write-Result -ID '2.3.10.3' -Desc "Network access: No anon enum SAM accounts+shares = Enabled (MS)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 Check-Reg -ID '2.3.10.4' -Desc "Network access: No storage of passwords for network auth = Enabled (L2)" `
     -LevelTag 'L2' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' -RegName 'DisableDomainCreds' -Operator 'eq' -Expected 1
@@ -736,6 +780,9 @@ if ($Role -eq 'DC') {
     Check-Reg -ID '2.3.11.12' -Desc "Network security: Restrict NTLM - Audit in domain = Enable all (7) (DC)" `
         -LevelTag 'L1' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Services\Netlogon\Parameters' `
         -RegName 'AuditNTLMInDomain' -Operator 'eq' -Expected 7
+} else {
+    Write-Result -ID '2.3.11.12' -Desc "Network security: Restrict NTLM - Audit in domain = Enable all (7) (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 Check-Reg -ID '2.3.11.13' -Desc "Network security: Restrict NTLM Outgoing >= Audit all (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0' -RegName 'RestrictSendingNTLMTraffic' -Operator 'ge' -Expected 1
@@ -776,6 +823,9 @@ Check-ServiceDisabled -ID '5.1' -Desc "Print Spooler (Spooler) = Disabled (L1, D
 if ($Role -eq 'MS') {
     Check-ServiceDisabled -ID '5.2' -Desc "Print Spooler (Spooler) = Disabled (L2, MS only)" `
         -LevelTag 'L2' -SvcName 'Spooler'
+} else {
+    Write-Result -ID '5.2' -Desc "Print Spooler (Spooler) = Disabled (L2, MS only)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L2'
 }
 
 ###############################################################################
@@ -790,15 +840,12 @@ Check-Reg -ID '9.1.2' -Desc "Firewall Domain: Inbound = Block (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile' -RegName 'DefaultInboundAction' -Operator 'eq' -Expected 1
 Check-Reg -ID '9.1.3' -Desc "Firewall Domain: Display notification = No/Disabled (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile' -RegName 'DisableNotifications' -Operator 'eq' -Expected 1
-$fwDomain = Get-FWProfile -Profile 'domain'
-$domainLogFile = $fwDomain['Log File Name']
-$domainLogSize = $fwDomain['Log Max Size (KB)'] -as [int]
-Write-Result -ID '9.1.4' -Desc "Firewall Domain: Log name = domainfw.log" -LevelTag 'L1' `
-    -Status (if ($domainLogFile -like '*domainfw.log*') {'PASS'} else {'FAIL'}) `
-    -Expected '%SystemRoot%\...\domainfw.log' -Actual $domainLogFile
-Write-Result -ID '9.1.5' -Desc "Firewall Domain: Log size >= 16384 KB" -LevelTag 'L1' `
-    -Status (if ($domainLogSize -ge 16384) {'PASS'} else {'FAIL'}) `
-    -Expected '>=16384' -Actual "$domainLogSize"
+Check-Reg -ID '9.1.4' -Desc "Firewall Domain: Log name = domainfw.log" -LevelTag 'L1' `
+    -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile\Logging' `
+    -RegName 'LogFilePath' -Operator 'contains' -Expected 'domainfw\.log'
+Check-Reg -ID '9.1.5' -Desc "Firewall Domain: Log size >= 16384 KB" -LevelTag 'L1' `
+    -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile\Logging' `
+    -RegName 'LogFileSize' -Operator 'ge' -Expected 16384
 Check-Reg -ID '9.1.6' -Desc "Firewall Domain: Log dropped packets = Yes (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile\Logging' -RegName 'LogDroppedPackets' -Operator 'eq' -Expected 1
 Check-Reg -ID '9.1.7' -Desc "Firewall Domain: Log successful connections = Yes (1)" `
@@ -811,15 +858,12 @@ Check-Reg -ID '9.2.2' -Desc "Firewall Private: Inbound = Block (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile' -RegName 'DefaultInboundAction' -Operator 'eq' -Expected 1
 Check-Reg -ID '9.2.3' -Desc "Firewall Private: Display notification = No/Disabled (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile' -RegName 'DisableNotifications' -Operator 'eq' -Expected 1
-$fwPrivate = Get-FWProfile -Profile 'private'
-$privateLogFile = $fwPrivate['Log File Name']
-$privateLogSize = $fwPrivate['Log Max Size (KB)'] -as [int]
-Write-Result -ID '9.2.4' -Desc "Firewall Private: Log name = privatefw.log" -LevelTag 'L1' `
-    -Status (if ($privateLogFile -like '*privatefw.log*') {'PASS'} else {'FAIL'}) `
-    -Expected '%SystemRoot%\...\privatefw.log' -Actual $privateLogFile
-Write-Result -ID '9.2.5' -Desc "Firewall Private: Log size >= 16384 KB" -LevelTag 'L1' `
-    -Status (if ($privateLogSize -ge 16384) {'PASS'} else {'FAIL'}) `
-    -Expected '>=16384' -Actual "$privateLogSize"
+Check-Reg -ID '9.2.4' -Desc "Firewall Private: Log name = privatefw.log" -LevelTag 'L1' `
+    -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile\Logging' `
+    -RegName 'LogFilePath' -Operator 'contains' -Expected 'privatefw\.log'
+Check-Reg -ID '9.2.5' -Desc "Firewall Private: Log size >= 16384 KB" -LevelTag 'L1' `
+    -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile\Logging' `
+    -RegName 'LogFileSize' -Operator 'ge' -Expected 16384
 Check-Reg -ID '9.2.6' -Desc "Firewall Private: Log dropped packets = Yes (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile\Logging' -RegName 'LogDroppedPackets' -Operator 'eq' -Expected 1
 Check-Reg -ID '9.2.7' -Desc "Firewall Private: Log successful connections = Yes (1)" `
@@ -836,15 +880,12 @@ Check-Reg -ID '9.3.4' -Desc "Firewall Public: Apply local firewall rules = No (0
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile' -RegName 'AllowLocalPolicyMerge' -Operator 'eq' -Expected 0
 Check-Reg -ID '9.3.5' -Desc "Firewall Public: Apply local connection security rules = No (0)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile' -RegName 'AllowLocalIPsecPolicyMerge' -Operator 'eq' -Expected 0
-$fwPublic = Get-FWProfile -Profile 'public'
-$publicLogFile = $fwPublic['Log File Name']
-$publicLogSize = $fwPublic['Log Max Size (KB)'] -as [int]
-Write-Result -ID '9.3.6' -Desc "Firewall Public: Log name = publicfw.log" -LevelTag 'L1' `
-    -Status (if ($publicLogFile -like '*publicfw.log*') {'PASS'} else {'FAIL'}) `
-    -Expected '%SystemRoot%\...\publicfw.log' -Actual $publicLogFile
-Write-Result -ID '9.3.7' -Desc "Firewall Public: Log size >= 16384 KB" -LevelTag 'L1' `
-    -Status (if ($publicLogSize -ge 16384) {'PASS'} else {'FAIL'}) `
-    -Expected '>=16384' -Actual "$publicLogSize"
+Check-Reg -ID '9.3.6' -Desc "Firewall Public: Log name = publicfw.log" -LevelTag 'L1' `
+    -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\Logging' `
+    -RegName 'LogFilePath' -Operator 'contains' -Expected 'publicfw\.log'
+Check-Reg -ID '9.3.7' -Desc "Firewall Public: Log size >= 16384 KB" -LevelTag 'L1' `
+    -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\Logging' `
+    -RegName 'LogFileSize' -Operator 'ge' -Expected 16384
 Check-Reg -ID '9.3.8' -Desc "Firewall Public: Log dropped packets = Yes (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile\Logging' -RegName 'LogDroppedPackets' -Operator 'eq' -Expected 1
 Check-Reg -ID '9.3.9' -Desc "Firewall Public: Log successful connections = Yes (1)" `
@@ -864,6 +905,11 @@ if ($Role -eq 'DC') {
         -LevelTag 'L1' -Subcategory 'Kerberos Authentication Service' -NeedSuccess $true -NeedFailure $true
     Check-AuditPol -ID '17.1.3' -Desc "Audit Kerberos Service Ticket Operations = Success and Failure (DC)" `
         -LevelTag 'L1' -Subcategory 'Kerberos Service Ticket Operations' -NeedSuccess $true -NeedFailure $true
+} else {
+    Write-Result -ID '17.1.2' -Desc "Audit Kerberos Authentication Service = Success and Failure (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
+    Write-Result -ID '17.1.3' -Desc "Audit Kerberos Service Ticket Operations = Success and Failure (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 
 Write-Host "  [17.2] Account Management" -ForegroundColor DarkGray
@@ -876,6 +922,13 @@ if ($Role -eq 'DC') {
         -LevelTag 'L1' -Subcategory 'Distribution Group Management' -NeedSuccess $true -NeedFailure $false
     Check-AuditPol -ID '17.2.4' -Desc "Audit Other Account Management Events includes Success (DC)" `
         -LevelTag 'L1' -Subcategory 'Other Account Management Events' -NeedSuccess $true -NeedFailure $false
+} else {
+    Write-Result -ID '17.2.2' -Desc "Audit Computer Account Management includes Success (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
+    Write-Result -ID '17.2.3' -Desc "Audit Distribution Group Management includes Success (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
+    Write-Result -ID '17.2.4' -Desc "Audit Other Account Management Events includes Success (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 Check-AuditPol -ID '17.2.5' -Desc "Audit Security Group Management includes Success" `
     -LevelTag 'L1' -Subcategory 'Security Group Management' -NeedSuccess $true -NeedFailure $false
@@ -894,6 +947,11 @@ if ($Role -eq 'DC') {
         -LevelTag 'L1' -Subcategory 'Directory Service Access' -NeedSuccess $false -NeedFailure $true
     Check-AuditPol -ID '17.4.2' -Desc "Audit Directory Service Changes includes Success (DC)" `
         -LevelTag 'L1' -Subcategory 'Directory Service Changes' -NeedSuccess $true -NeedFailure $false
+} else {
+    Write-Result -ID '17.4.1' -Desc "Audit Directory Service Access includes Failure (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
+    Write-Result -ID '17.4.2' -Desc "Audit Directory Service Changes includes Success (DC)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 
 Write-Host "  [17.5] Logon/Logoff" -ForegroundColor DarkGray
@@ -1033,6 +1091,9 @@ Check-Reg -ID '18.6.20.2' -Desc "Prohibit access of Windows Connect Now wizards 
 if ($Role -eq 'MS') {
     Check-Reg -ID '18.6.21.2' -Desc "Prohibit connection to non-domain networks = Enabled (1) (L2, MS)" `
         -LevelTag 'L2' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy' -RegName 'fBlockNonDomain' -Operator 'eq' -Expected 1
+} else {
+    Write-Result -ID '18.6.21.2' -Desc "Prohibit connection to non-domain networks = Enabled (1) (L2, MS)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L2'
 }
 Check-Reg -ID '18.6.21.1' -Desc "Minimize simultaneous connections = 3 = Prevent Wi-Fi when on Ethernet" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy' -RegName 'fMinimizeConnections' -Operator 'eq' -Expected 3
@@ -1073,10 +1134,21 @@ Check-Reg -ID '18.9.5.2' -Desc "VBS: Platform Security Level >= Secure Boot (1)"
 Check-Reg -ID '18.9.5.3' -Desc "VBS: Virtualization Based Protection of Code Integrity = Enabled with UEFI lock (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' `
     -RegName 'HypervisorEnforcedCodeIntegrity' -Operator 'eq' -Expected 1
+Check-Reg -ID '18.9.5.4' -Desc "VBS: Require UEFI Memory Attributes Table = Enabled (1)" `
+    -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' `
+    -RegName 'HVCIMATRequired' -Operator 'eq' -Expected 1
 if ($Role -eq 'MS') {
     Check-Reg -ID '18.9.5.5' -Desc "VBS: Credential Guard = Enabled with UEFI lock (1) (MS only)" `
         -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' `
         -RegName 'LsaCfgFlags' -Operator 'eq' -Expected 1
+    Write-Result -ID '18.9.5.6' -Desc "VBS: Credential Guard = Disabled (DC only)" `
+        -Status 'SKIP' -Expected 'N/A (DC-only)' -Actual "Role=$Role" -LevelTag 'L1'
+} else {
+    Write-Result -ID '18.9.5.5' -Desc "VBS: Credential Guard = Enabled with UEFI lock (1) (MS only)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
+    Check-Reg -ID '18.9.5.6' -Desc "VBS: Credential Guard = Disabled (DC only)" `
+        -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' `
+        -RegName 'LsaCfgFlags' -Operator 'eq' -Expected 0
 }
 Check-Reg -ID '18.9.5.7' -Desc "VBS: Secure Launch Configuration = Enabled (1)" `
     -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' `
@@ -1172,6 +1244,9 @@ Check-Reg -ID '18.9.51.1.1' -Desc "Enable Windows NTP Client = Enabled (1)" `
 if ($Role -eq 'MS') {
     Check-Reg -ID '18.9.51.1.2' -Desc "Enable Windows NTP Server = Disabled (0) (MS)" `
         -LevelTag 'L1' -RegPath 'HKLM\SOFTWARE\Policies\Microsoft\W32Time\TimeProviders\NtpServer' -RegName 'Enabled' -Operator 'eq' -Expected 0
+} else {
+    Write-Result -ID '18.9.51.1.2' -Desc "Enable Windows NTP Server = Disabled (0) (MS)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 
 ###############################################################################
@@ -1531,6 +1606,9 @@ if ($Role -eq 'MS') {
         Write-Result -ID '2.2.22' -Desc "Deny access from network includes Guests + Local account (MS)" `
             -Status 'FAIL' -Expected 'S-1-5-32-546 and S-1-5-113' -Actual 'NOT SET' -LevelTag 'L1'
     }
+} else {
+    Write-Result -ID '2.2.22' -Desc "Deny access from network includes Guests + Local account (MS)" `
+        -Status 'SKIP' -Expected 'N/A (MS-only)' -Actual "Role=$Role" -LevelTag 'L1'
 }
 
 Write-Host "`n--- Section 18.4: MSS (Legacy) ---" -ForegroundColor Cyan
